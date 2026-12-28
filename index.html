@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高等数学（第五章）定积分与黎曼和交互可视化实验平台</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <span class="brand-badge">第五章 · 定积分</span>
+      <div class="header-titles">
+        <h1>定积分、黎曼和逼近与正负面积抵消交互实验平台</h1>
+        <p class="subtitle">生物医学工程 &amp; 康复医学视角 · 无限细分求和与有向面积可视化</p>
+      </div>
+    </div>
+    <nav class="tab-nav" id="mainTabs">
+      <button class="tab-btn active" data-tab="riemann">实验一：黎曼和逼近与收敛</button>
+      <button class="tab-btn" data-tab="signed">实验二：曲边梯形正负抵消</button>
+    </nav>
+    <div class="header-actions">
+      <button class="btn btn-accent" id="btnAutoDemo">▶ 自动演示</button>
+      <button class="btn btn-ghost" id="btnReset">重置</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <!-- Tab 1 Controls -->
+      <div id="ctrl-riemann" class="ctrl-group">
+        <section class="card">
+          <div class="card-title">1. 生物医学 / 数学典型案例</div>
+          <div class="preset-grid" id="riemannPresets"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">2. 被积函数与积分区间 [a, b]</div>
+          <label class="field-label">被积函数 f(x)（支持 sin, cos, exp, ln, sqrt, abs, ^）</label>
+          <div class="expr-row">
+            <span class="expr-prefix">f(x) =</span>
+            <input type="text" id="rExpr" class="text-input" value="12*x*exp(-0.6*x)" />
+            <button class="btn btn-primary btn-sm" id="rApplyExpr">应用</button>
+          </div>
+          <div class="error-msg hidden" id="rExprErr"></div>
+
+          <div class="slider-block mt-8">
+            <div class="slider-head">
+              <span>下限 a</span>
+              <span class="mono-val" id="rAVal">0.00</span>
+            </div>
+            <input type="range" id="rASlider" min="-5" max="10" step="0.1" value="0" />
+          </div>
+
+          <div class="slider-block mt-6">
+            <div class="slider-head">
+              <span>上限 b</span>
+              <span class="mono-val" id="rBVal">8.00</span>
+            </div>
+            <input type="range" id="rBSlider" min="-4" max="12" step="0.1" value="8" />
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">3. 分割数 n 与黎曼和类型</div>
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>分割数 n（4 ~ 200）</span>
+              <span class="mono-val highlight" id="rNVal">12</span>
+            </div>
+            <input type="range" id="rNSlider" min="4" max="200" step="1" value="12" />
+          </div>
+          <div class="quick-row mt-6" id="rQuickN">
+            <button class="chip" data-n="4">n=4</button>
+            <button class="chip active" data-n="12">n=12</button>
+            <button class="chip" data-n="30">n=30</button>
+            <button class="chip" data-n="80">n=80</button>
+            <button class="chip" data-n="200">n=200</button>
+          </div>
+
+          <div class="seg-control mt-8" id="rMethodSeg">
+            <button class="seg-btn active" data-method="left">左和</button>
+            <button class="seg-btn" data-method="right">右和</button>
+            <button class="seg-btn" data-method="mid">中点和</button>
+          </div>
+
+          <div class="btn-row mt-8">
+            <button class="btn btn-primary full-w" id="rRefineAnim">⚡ 动态细化 n: 4 → 200</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 2 Controls -->
+      <div id="ctrl-signed" class="ctrl-group hidden">
+        <section class="card">
+          <div class="card-title">1. 跨 x 轴生理波形案例</div>
+          <div class="preset-grid" id="signedPresets"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">2. 波形函数与积分区间 [a, b]</div>
+          <label class="field-label">跨轴函数 f(x)</label>
+          <div class="expr-row">
+            <span class="expr-prefix">f(x) =</span>
+            <input type="text" id="sExpr" class="text-input" value="2.2*sin(1.8*x)*cos(0.4*x)" />
+            <button class="btn btn-primary btn-sm" id="sApplyExpr">应用</button>
+          </div>
+          <div class="error-msg hidden" id="sExprErr"></div>
+
+          <div class="slider-block mt-8">
+            <div class="slider-head">
+              <span>区间左端点 a（可画布拖拽）</span>
+              <span class="mono-val" id="sAVal">0.00</span>
+            </div>
+            <input type="range" id="sASlider" min="-6" max="8" step="0.05" value="0" />
+          </div>
+
+          <div class="slider-block mt-6">
+            <div class="slider-head">
+              <span>区间右端点 b（可画布拖拽）</span>
+              <span class="mono-val" id="sBVal">6.00</span>
+            </div>
+            <input type="range" id="sBSlider" min="-5" max="10" step="0.05" value="6" />
+          </div>
+
+          <div class="slider-block mt-6">
+            <div class="slider-head">
+              <span>基线偏移量 d（观察正负面积切换）</span>
+              <span class="mono-val" id="sShiftVal">0.00</span>
+            </div>
+            <input type="range" id="sShiftSlider" min="-2.5" max="2.5" step="0.05" value="0" />
+          </div>
+
+          <div class="btn-row mt-8">
+            <button class="btn btn-primary full-w" id="sSweepAnim">⚡ 动态扫描右端点 b</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Center Canvas Stage -->
+    <section class="stage">
+      <!-- Tab 1 Stage -->
+      <div id="stage-riemann" class="stage-stack">
+        <div class="canvas-card main-canvas-card">
+          <div class="canvas-bar">
+            <span class="canvas-title" id="rCanvasTitle">曲边梯形与黎曼矩形逼近视图</span>
+            <div class="legend-row">
+              <span class="legend-item"><i class="dot dot-curve"></i>f(x) 曲线</span>
+              <span class="legend-item"><i class="dot dot-rect"></i>黎曼矩形</span>
+              <span class="legend-item"><i class="dot dot-pt"></i>取样点</span>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="rMainCanvas"></canvas></div>
+        </div>
+        <div class="canvas-card sub-canvas-card">
+          <div class="canvas-bar">
+            <span class="canvas-title">收敛过程对比：左和 / 右和 / 中点和随分割数 n 趋近定积分真值</span>
+            <div class="legend-row">
+              <span class="legend-item"><i class="dot dot-left"></i>左和</span>
+              <span class="legend-item"><i class="dot dot-right"></i>右和</span>
+              <span class="legend-item"><i class="dot dot-mid"></i>中点和</span>
+              <span class="legend-item"><i class="dot dot-true"></i>定积分真值</span>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="rConvCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Tab 2 Stage -->
+      <div id="stage-signed" class="stage-stack hidden">
+        <div class="canvas-card main-canvas-card">
+          <div class="canvas-bar">
+            <span class="canvas-title" id="sCanvasTitle">跨 x 轴有向面积：正面积（上方）与负面积（下方）抵消视图</span>
+            <div class="legend-row">
+              <span class="legend-item"><i class="dot dot-pos"></i>x 轴上方 (+)</span>
+              <span class="legend-item"><i class="dot dot-neg"></i>x 轴下方 (−)</span>
+              <span class="legend-item"><i class="dot dot-zero"></i>过零点</span>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="sMainCanvas"></canvas></div>
+        </div>
+        <div class="canvas-card sub-canvas-card">
+          <div class="canvas-bar">
+            <span class="canvas-title">三项指标直方对比：净面积 ∫f(x)dx · 绝对面积 ∫|f(x)|dx · 净值绝对值 |∫f(x)dx|</span>
+            <span class="hint-text">提示：可直接拖拽上图中的 a / b 竖线端点</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="sBarCanvas"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Info Panel -->
+    <aside class="inspector">
+      <!-- Tab 1 Inspector -->
+      <div id="info-riemann" class="info-group">
+        <section class="card">
+          <div class="card-title">实时数值与误差分析</div>
+          <div class="kpi-grid">
+            <div class="kpi-box kpi-primary">
+              <div class="kpi-label" id="rCurrentLabel">当前左和 S_L</div>
+              <div class="kpi-value" id="rCurrentVal">0.0000</div>
+            </div>
+            <div class="kpi-box kpi-dark">
+              <div class="kpi-label">定积分真值 ∫ₐᵇ f(x)dx</div>
+              <div class="kpi-value" id="rExactVal">0.0000</div>
+            </div>
+            <div class="kpi-box kpi-rose">
+              <div class="kpi-label">绝对误差 |Sₙ − I|</div>
+              <div class="kpi-value" id="rAbsErr">0.0000</div>
+            </div>
+            <div class="kpi-box kpi-amber">
+              <div class="kpi-label">步长 Δx = (b−a)/n</div>
+              <div class="kpi-value" id="rDxVal">0.0000</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">三种黎曼和同步对比（当前 n）</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>方法</th>
+                <th>黎曼和</th>
+                <th>绝对误差</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="rowLeft">
+                <td><span class="tag tag-blue">左和</span></td>
+                <td class="mono" id="tblLeftSum">0</td>
+                <td class="mono" id="tblLeftErr">0</td>
+              </tr>
+              <tr id="rowRight">
+                <td><span class="tag tag-amber">右和</span></td>
+                <td class="mono" id="tblRightSum">0</td>
+                <td class="mono" id="tblRightErr">0</td>
+              </tr>
+              <tr id="rowMid">
+                <td><span class="tag tag-teal">中点和</span></td>
+                <td class="mono" id="tblMidSum">0</td>
+                <td class="mono" id="tblMidErr">0</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="verify-banner mt-8" id="rVerifyBanner">
+            随着 n 增大，左和、右和、中点和同时逼近同一积分真值，中点和收敛阶 O(1/n²) 最快。
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">专业背景与数学原理</div>
+          <div class="bio-box" id="rBioNote"></div>
+        </section>
+      </div>
+
+      <!-- Tab 2 Inspector -->
+      <div id="info-signed" class="info-group hidden">
+        <section class="card">
+          <div class="card-title">正负面积与三指标对比</div>
+          <div class="kpi-grid">
+            <div class="kpi-box kpi-primary">
+              <div class="kpi-label">x 轴上方正面积 A₊</div>
+              <div class="kpi-value" id="sPosArea">0.0000</div>
+            </div>
+            <div class="kpi-box kpi-rose">
+              <div class="kpi-label">x 轴下方负面积 |A₋|</div>
+              <div class="kpi-value" id="sNegArea">0.0000</div>
+            </div>
+          </div>
+
+          <div class="compare-list mt-8">
+            <div class="compare-item">
+              <span class="c-name">1. 净面积 ∫ₐᵇ f(x)dx（代数和）</span>
+              <span class="c-val text-blue" id="sNetVal">0.0000</span>
+            </div>
+            <div class="compare-item">
+              <span class="c-name">2. 绝对面积 ∫ₐᵇ |f(x)|dx（几何总面积）</span>
+              <span class="c-val text-teal" id="sAbsIntVal">0.0000</span>
+            </div>
+            <div class="compare-item">
+              <span class="c-name">3. 净值绝对值 |∫ₐᵇ f(x)dx|</span>
+              <span class="c-val text-amber" id="sAbsOfNetVal">0.0000</span>
+            </div>
+          </div>
+
+          <div class="verify-banner mt-8" id="sCancelNote"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">核心不等式验证</div>
+          <div class="formula-box">
+            <div>|∫ₐᵇ f(x)dx| ≤ ∫ₐᵇ |f(x)|dx</div>
+            <div class="formula-sub" id="sIneqText">0.0000 ≤ 0.0000（成立）</div>
+          </div>
+          <div class="bio-box mt-8" id="sBioNote"></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script src="math-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
